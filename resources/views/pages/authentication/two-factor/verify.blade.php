@@ -1,6 +1,7 @@
 <?php
 
 use function Laravel\Folio\{name, middleware};
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Volt\Component;
 use Livewire\Attributes\Validate;
 use PragmaRX\Google2FA\Google2FA;
@@ -19,6 +20,14 @@ new class extends Component {
 
     public function verify() {
         $this->validate();
+
+        $throttleKey = 'two-factor|' . auth()->id() . '|' . request()->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            return $this->addError('code', __('auth.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)]));
+        }
+
+        RateLimiter::hit($throttleKey);
 
         $g2fa = new Google2FA;
         $settings = $this->getTwoFactorSettings();

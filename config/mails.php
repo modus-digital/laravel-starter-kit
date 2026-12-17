@@ -26,7 +26,7 @@ return [
 
         'pruning' => [
             'enabled' => true,
-            'after' => 30, // days
+            'after' => 7, // days
         ],
     ],
 

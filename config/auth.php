@@ -114,4 +114,11 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    | Allow public self-registration. When false the register page returns 404
+    | regardless of the feature setting in the admin panel.
+    */
+
+    'registration_enabled' => env('REGISTRATION_ENABLED', false),
+
 ];

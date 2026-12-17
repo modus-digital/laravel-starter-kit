@@ -2,6 +2,7 @@
     use Illuminate\Support\Facades\Password;
     use Illuminate\Auth\Events\PasswordReset;
     use Illuminate\Support\Facades\Hash;
+    use Illuminate\Support\Facades\RateLimiter;
     use Illuminate\Support\Str;
 
     use App\Models\User;
@@ -36,6 +37,14 @@
 
         public function resetPassword() {
             $this->validate();
+
+            $throttleKey = 'password-reset|' . request()->ip();
+
+            if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+                return $this->addError('email', __('auth.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)]));
+            }
+
+            RateLimiter::hit($throttleKey);
 
             $status = Password::reset(
                 $this->only('email', 'password', 'password_confirmation', 'token'),

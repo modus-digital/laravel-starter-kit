@@ -4,6 +4,7 @@
     use App\Models\User;
     use Illuminate\Auth\Events\Registered;
     use Illuminate\Support\Facades\Auth;
+    use Illuminate\Support\Facades\RateLimiter;
     use Livewire\Volt\Component;
     use Livewire\Attributes\Rule;
 
@@ -33,6 +34,16 @@
         public string $password_confirmation = '';
 
         public function registerUser() {
+            $throttleKey = 'register|' . request()->ip();
+
+            if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+                $this->addError('email', __('auth.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)]));
+
+                return;
+            }
+
+            RateLimiter::hit($throttleKey);
+
             $this->validate();
 
             $user = User::create($this->only('name', 'email', 'password'));

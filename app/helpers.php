@@ -15,6 +15,10 @@ if (! function_exists('feature')) {
      */
     function feature(string $featureKey): FeatureStatus
     {
+        if ($featureKey === 'features.auth.register' && ! config('auth.registration_enabled')) {
+            return new FeatureStatus(false);
+        }
+
         $value = null;
 
         try {

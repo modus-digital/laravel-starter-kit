@@ -1,6 +1,7 @@
 <?php
 
 use function Laravel\Folio\{name, middleware};
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Volt\Component;
 use Livewire\Attributes\Validate;
 use PragmaRX\Google2FA\Google2FA;
@@ -13,6 +14,15 @@ new class extends Component {
 
     public function recover() {
         $this->validate();
+
+        $throttleKey = 'two-factor-recover|' . auth()->id() . '|' . request()->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $this->addError('recoveryCode', __('auth.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)]));
+            return;
+        }
+
+        RateLimiter::hit($throttleKey);
 
         $recoveryCodes = $this->getRecoveryCodes();
 
