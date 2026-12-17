@@ -26,3 +26,10 @@ test('routes are properly configured', function (): void {
     $loginResponse = $this->get('/auth/login');
     expect($loginResponse->status())->toBe(200);
 });
+
+test('register page is not found when registration is disabled', function (): void {
+    config(['auth.registration_enabled' => false]);
+
+    expect(feature('features.auth.register')->enabled())->toBeFalse();
+    $this->get('/auth/register')->assertNotFound();
+});
