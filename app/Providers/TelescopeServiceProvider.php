@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Enums\RBAC\Role;
+use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Telescope\IncomingEntry;
 use Laravel\Telescope\Telescope;
@@ -49,16 +51,23 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
     }
 
     /**
+     * Only authenticated administrators may open Telescope, in every environment.
+     */
+    protected function authorization(): void
+    {
+        $this->gate();
+
+        Telescope::auth(fn ($request) => Gate::check('viewTelescope', [$request->user()]));
+    }
+
+    /**
      * Register the Telescope gate.
-     *
-     * This gate determines who can access Telescope in non-local environments.
      */
     protected function gate(): void
     {
-        Gate::define('viewTelescope', function ($user) {
-            return in_array($user->email, [
-                //
-            ]);
+        Gate::define('viewTelescope', function (?User $user): bool {
+            return $user instanceof User
+                && $user->hasAnyRole([Role::SUPER_ADMIN->value, Role::ADMIN->value]);
         });
     }
 }
