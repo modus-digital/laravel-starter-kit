@@ -3,6 +3,8 @@
     use Livewire\Volt\Component;
     use Livewire\Attributes\Validate;
     use Illuminate\Support\Facades\Auth;
+    use Illuminate\Support\Facades\RateLimiter;
+    use Illuminate\Support\Str;
 
     // Named route + middleware
     name('login');
@@ -21,10 +23,22 @@
         public function authenticate() {
             $this->validate();
 
+            $throttleKey = Str::transliterate(Str::lower($this->email) . '|' . request()->ip());
+
+            if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+                $this->addError('email', __('auth.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)]));
+
+                return;
+            }
+
             if (Auth::attempt($this->only('email', 'password'), $this->remember)) {
+                RateLimiter::clear($throttleKey);
+
                 // Updated redirect using Livewire's redirector for SPA navigation
                 return $this->redirectRoute('application.dashboard', navigate: true);
             }
+
+            RateLimiter::hit($throttleKey);
 
             $this->addError('email', __('auth.login.invalid_credentials'));
         }

@@ -1,5 +1,6 @@
 <?php
     use Illuminate\Support\Facades\Password;
+    use Illuminate\Support\Facades\RateLimiter;
 
     use function Laravel\Folio\name;
     use Livewire\Volt\Component;
@@ -21,6 +22,14 @@
 
         public function forgotPassword() {
             $this->validate();
+
+            $throttleKey = 'password-request|' . request()->ip();
+
+            if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+                return $this->addError('email', __('auth.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)]));
+            }
+
+            RateLimiter::hit($throttleKey);
 
             $status = Password::sendResetLink($this->only('email'));
 
